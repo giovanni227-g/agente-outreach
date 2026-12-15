@@ -1,0 +1,59 @@
+# Configurazione dell'agente. Percorsi RELATIVI a questa cartella: funziona uguale su Mac e Linux.
+
+modalita: prova          # prova = nessun invio reale, tutte le email vanno a GMAIL_PERSONALE. live solo dopo "vai live".
+stop: false              # interruttore di emergenza: true blocca ogni invio
+
+percorsi:
+  dati: dati
+  report: ../report
+  demo_pubbliche: dati/demo     # immagini demo generate
+
+ricerca:
+  query:                 # ruotano un giorno dopo l'altro
+    - parrucchiere Napoli Vomero
+    - parrucchiere Napoli Fuorigrotta
+    - parrucchiere Napoli Arenella
+    - parrucchiere Napoli Chiaia
+    - parrucchiere Pozzuoli
+    - parrucchiere Casoria
+    - parrucchiere Portici
+    - parrucchiere Pomigliano d'Arco
+    - parrucchiere Giugliano in Campania
+    - parrucchiere Torre del Greco
+    - parrucchiere Napoli Centro Storico
+    - parrucchiere Afragola
+  query_al_giorno: 2      # ~18 saloni per query: 2 bastano per 10 candidati
+  pausa_secondi: [120, 180]
+  candidati_al_giorno: 10
+  attivo_se_recensione_entro_mesi: 14  # le 5 recensioni dello scraper non sono le più recenti: soglia larga
+  catene_escluse: [jean louis david, aveda, toni&guy, toni & guy, franck provost, compagnia della bellezza, tony&guy, cotril, saint algue, intercoiffure, camille albane, salvatore lupo]
+  categorie_ammesse: [parrucchier, barbier, hair, acconciatur, salone di bellezza]
+  voto_minimo: 4.2
+  recensioni_minime: 15
+  docker_image: gosom/google-maps-scraper
+  timeout_minuti: 6
+
+invio:
+  email_al_giorno: 5     # settimana 1; poi 7 se nessun rimbalzo
+  finestra: ["09:30", "12:00"]
+  pausa_minuti: [12, 25] # attesa casuale tra un invio e l'altro
+  followup_giorni_lavorativi: 5
+  followup_max: 1
+
+approvazione:
+  scadenza: "23:00"      # niente risposta entro quest'ora = niente invio
+
+llm:
+  base_url: https://api.deepseek.com
+  modello_veloce: deepseek-flash       # V4.1 Flash: analista, copywriter, QC, classificazione risposte
+  modello_forte: deepseek-v4-pro       # V4 Pro: solo la scheda per la call (raro)
+  # $ per milione di token, prezzi di picco (prudenziali). `npm run verifica` controlla che i modelli esistano.
+  prezzi:
+    deepseek-flash: { input: 0.30, input_cache: 0.006, output: 1.20 }
+    deepseek-v4-pro: { input: 1.32, input_cache: 0.044, output: 3.96 }
+  budget_giornaliero_usd: 0.15         # oltre, l'agente si ferma e avvisa
+
+mittente:
+  nome: Nome Cognome
+  sito: https://esempio.it
+  telefono: ""                         # opzionale, compare in firma

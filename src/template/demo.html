@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Instrument+Sans:wght@400;500;600&family=Archivo:wdth,wght@62..125,400..800&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Onest:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+/* ---------- Token per stile (l'accento arriva dalla foto del salone) ---------- */
+:root {
+  --accento: #7a4b3a;
+  --accento-testo: #fff;
+  --raggio: 14px;
+  --raggio-chip: 999px;
+}
+.stile-elegante {
+  --carta: color-mix(in oklab, var(--accento) 5%, #fbfaf8);
+  --inchiostro: #1d1a19;
+  --tenue: #6f6863;
+  --linea: color-mix(in oklab, var(--inchiostro) 12%, transparent);
+  --superficie: #ffffff;
+  --display: 'Gloock', serif;
+  --testo: 'Instrument Sans', sans-serif;
+  --nome-size: 34px; --nome-trasf: none; --nome-spazio: -0.01em; --nome-peso: 400; --nome-larghezza: 100;
+  --raggio: 6px; --raggio-chip: 6px;
+}
+.stile-urban {
+  --carta: #121212;
+  --inchiostro: #f3f1ee;
+  --tenue: #a19c96;
+  --linea: rgba(255,255,255,.12);
+  --superficie: #1d1d1d;
+  --display: 'Archivo', sans-serif;
+  --testo: 'Archivo', sans-serif;
+  --nome-size: 30px; --nome-trasf: uppercase; --nome-spazio: 0.01em; --nome-peso: 800; --nome-larghezza: 125;
+  --raggio: 4px; --raggio-chip: 4px;
+}
+.stile-quartiere {
+  --carta: color-mix(in oklab, var(--accento) 7%, #ffffff);
+  --inchiostro: #1f2328;
+  --tenue: #5d6670;
+  --linea: color-mix(in oklab, var(--inchiostro) 10%, transparent);
+  --superficie: #ffffff;
+  --display: 'Bricolage Grotesque', sans-serif;
+  --testo: 'Onest', sans-serif;
+  --nome-size: 32px; --nome-trasf: none; --nome-spazio: -0.02em; --nome-peso: 700; --nome-larghezza: 100;
+  --raggio: 18px; --raggio-chip: 999px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #e9e7e4; }
+body { font-family: var(--testo); -webkit-font-smoothing: antialiased; }
+
+/* ---------- Composizione per WhatsApp/email ---------- */
+#tavola {
+  width: 1000px; padding: 56px 60px 40px; background: #ebe8e4;
+  display: flex; flex-direction: column; align-items: center; gap: 30px;
+}
+.stile-urban #tavola { background: #2a2a2a; }
+#telefoni { display: flex; gap: 48px; align-items: flex-start; }
+.telefono {
+  width: 390px; height: 820px; border-radius: 52px; padding: 12px;
+  background: #0e0e0e; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.4);
+}
+.schermo {
+  width: 100%; height: 100%; border-radius: 41px; overflow: hidden; position: relative;
+  background: var(--carta); color: var(--inchiostro); display: flex; flex-direction: column;
+}
+.barra-sistema { height: 44px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0; font: 600 14px/1 -apple-system, 'Instrument Sans', sans-serif; }
+.didascalia { font: 500 15px/1.4 'Instrument Sans', sans-serif; color: #5f5a55; text-align: center; max-width: 760px; }
+.stile-urban .didascalia { color: #b9b4ae; }
+.didascalia b { font-weight: 600; color: #2b2724; }
+.stile-urban .didascalia b { color: #eee; }
+
+/* ---------- Schermata 1: home con prenotazione ---------- */
+.contenuto { flex: 1; min-height: 0; overflow: hidden; padding: 4px 22px 0; display: flex; flex-direction: column; gap: 16px; }
+.contenuto > :not(.foto) { flex: none; }
+.testa { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.nome {
+  font-family: var(--display); font-size: var(--nome-size); line-height: 1.02; letter-spacing: var(--nome-spazio);
+  font-weight: var(--nome-peso); text-transform: var(--nome-trasf); font-stretch: calc(var(--nome-larghezza) * 1%);
+  text-wrap: balance;
+}
+.riga-info { display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--tenue); white-space: nowrap; }
+.via { font-size: 13.5px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.voto { display: inline-flex; gap: 5px; align-items: center; color: var(--inchiostro); font-weight: 600; }
+.voto svg { width: 14px; height: 14px; fill: var(--accento-stella, #e2a02b); }
+.punto { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .6; }
+
+.foto { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; flex: 1 1 0; min-height: 120px; max-height: 300px; }
+.foto div { background-size: cover; background-position: center; border-radius: var(--raggio); background-color: var(--linea); }
+.foto .grande { grid-row: span 2; }
+.foto.una { grid-template-columns: 1fr; }
+.foto.una .grande { grid-row: span 2; }
+.foto.due { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+.foto.due .grande { grid-row: auto; }
+
+.etichetta { font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { padding: 8px 13px; border-radius: var(--raggio-chip); border: 1px solid var(--linea); background: var(--superficie); font-size: 14px; font-weight: 500; }
+.chip.on { background: var(--accento); color: var(--accento-testo); border-color: var(--accento); }
+
+.giorni { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.giorno { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; border-radius: var(--raggio); border: 1px solid var(--linea); background: var(--superficie); }
+.giorno small { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--tenue); }
+.giorno span { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.giorno.chiuso { background: transparent; border-style: dashed; opacity: .55; }
+.giorno.chiuso span { font-weight: 400; text-decoration: line-through; }
+.giorno.on { background: var(--inchiostro); border-color: var(--inchiostro); color: var(--carta); }
+.giorno.on small { color: inherit; opacity: .75; }
+.orari { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ora { padding: 7px 0; width: calc((100% - 30px) / 6); text-align: center; border-radius: var(--raggio-chip); border: 1px solid var(--linea); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; background: var(--superficie); }
+.ora.on { background: var(--accento); color: var(--accento-testo); border-color: var(--accento); }
+
+.recensione { border-top: 1px solid var(--linea); padding-top: 12px; font-size: 13.5px; line-height: 1.45; }
+.recensione q { quotes: '“' '”'; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.recensione .chi { margin-top: 6px; font-size: 12px; color: var(--tenue); }
+
+.azione { flex: none; padding: 12px 22px 26px; background: linear-gradient(to top, var(--carta) 75%, transparent); }
+.bottone { display: flex; justify-content: center; align-items: center; gap: 8px; height: 54px; border-radius: calc(var(--raggio) + 6px); background: var(--accento); color: var(--accento-testo); font-size: 16.5px; font-weight: 600; }
+.stile-urban .bottone { text-transform: uppercase; letter-spacing: .03em; font-stretch: 100%; font-weight: 700; font-size: 14px; }
+
+/* ---------- Schermata 2: conferma ---------- */
+.conferma-fondo { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.foglio { position: absolute; left: 0; right: 0; bottom: 0; background: var(--superficie); color: var(--inchiostro); border-radius: 26px 26px 41px 41px; padding: 14px 24px 30px; display: flex; flex-direction: column; gap: 16px; }
+.stile-urban .foglio { background: #1d1d1d; }
+.maniglia { width: 40px; height: 5px; border-radius: 3px; background: var(--linea); align-self: center; }
+.spunta { width: 52px; height: 52px; border-radius: 50%; background: var(--accento); display: grid; place-items: center; }
+.spunta svg { width: 26px; height: 26px; stroke: var(--accento-testo); fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.foglio h2 { font-family: var(--display); font-weight: var(--nome-peso); font-size: 26px; line-height: 1.1; letter-spacing: var(--nome-spazio); text-transform: var(--nome-trasf); font-stretch: calc(var(--nome-larghezza) * 1%); }
+.riepilogo { border: 1px solid var(--linea); border-radius: var(--raggio); }
+.riepilogo div { display: flex; justify-content: space-between; padding: 12px 14px; font-size: 14.5px; }
+.riepilogo div + div { border-top: 1px solid var(--linea); }
+.riepilogo dt { color: var(--tenue); }
+.riepilogo dd { font-weight: 600; text-align: right; }
+.nota { font-size: 13.5px; line-height: 1.45; color: var(--tenue); }
+.wa { display: flex; align-items: center; justify-content: center; gap: 9px; height: 52px; border-radius: calc(var(--raggio) + 6px); background: #1f9d55; color: #fff; font-weight: 600; font-size: 15.5px; }
+.wa svg { width: 20px; height: 20px; fill: #fff; }
+.sfondo-sfocato { filter: blur(1.5px); }
+</style>
+</head>
+<body>
+<div id="tavola">
+  <div id="telefoni">
+    <div class="telefono" id="tel1"><div class="schermo" id="s1"></div></div>
+    <div class="telefono" id="tel2"><div class="schermo" id="s2"></div></div>
+  </div>
+  <p class="didascalia" id="didascalia"></p>
+</div>
+
+<script>
+const STELLA = '<svg viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 15l-5.2 2.8 1-5.9L1.5 7.8l5.9-.8z"/></svg>';
+const WA = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.5.5c-.2.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.2 1.4 2.5 1.5.3.2.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.6-.1 1.2z"/></svg>';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Colore d'accento dalla foto: media dei pixel saturi, poi portato a un tono leggibile.
+function accentoDaFoto(src) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 60; c.height = 60;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 60, 60);
+      const d = x.getImageData(0, 0, 60, 60).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+        if (mx - mn > 40 && mx > 50 && mx < 245) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      }
+      if (n < 40) return ok(null);
+      ok([r / n, g / n, b / n]);
+    };
+    img.onerror = () => ok(null);
+    img.src = src;
+  });
+}
+function hsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
+  if (mx !== mn) {
+    const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
+  }
+  return [h, s * 100, l * 100];
+}
+
+function orariGiorno(orari, nome) {
+  const v = orari?.[nome];
+  if (!v || !v.length || /chius/i.test(v.join(' '))) return null;
+  return v.join(' ').match(/\d{1,2}[:.]?\d{0,2}\s*[–-]\s*\d{1,2}[:.]?\d{0,2}/g) || null;
+}
+function slotDa(fascia) {
+  const [a] = fascia.split(/[–-]/).map((s) => s.trim());
+  const [h, m] = a.split(/[:.]/).map(Number);
+  let t = h * 60 + (m || 0) + 30; const out = [];
+  while (out.length < 6) { out.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`); t += 30; }
+  return out;
+}
+
+async function disegna(D) {
+  document.body.className = 'stile-' + D.stile;
+  const base = await accentoDaFoto(D.foto[0]);
+  if (base) {
+    let [h, s, l] = hsl(base);
+    s = Math.min(Math.max(s, 28), 62);
+    l = D.stile === 'urban' ? Math.min(Math.max(l, 58), 66) : Math.min(Math.max(l, 30), 40);
+    document.documentElement.style.setProperty('--accento', `hsl(${h.toFixed(0)} ${s.toFixed(0)}% ${l.toFixed(0)}%)`);
+    document.documentElement.style.setProperty('--accento-testo', D.stile === 'urban' ? '#111' : '#fff');
+  }
+
+  // Prossimi 7 giorni con gli orari VERI della scheda Google
+  const NOMI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const BREVI = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+  const oggi = new Date(D.data + 'T12:00:00');
+  const giorni = Array.from({ length: 7 }, (_, i) => {
+    const g = new Date(oggi); g.setDate(oggi.getDate() + i + 1);
+    const fasce = orariGiorno(D.orari, NOMI[g.getDay()]);
+    return { breve: BREVI[g.getDay()], esteso: NOMI[g.getDay()], num: g.getDate(), fasce, aperto: Boolean(fasce) || !D.orari || !Object.keys(D.orari).length };
+  });
+  const scelto = giorni.findIndex((g) => g.aperto && g.fasce) >= 0 ? giorni.findIndex((g) => g.aperto && g.fasce) : giorni.findIndex((g) => g.aperto);
+  const slot = giorni[scelto]?.fasce ? slotDa(giorni[scelto].fasce[0]) : ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00'];
+  const oraScelta = slot[2];
+  const servizio = D.servizi[0];
+
+  const n = D.foto.length;
+  const classeFoto = n === 1 ? 'una' : n === 2 ? 'due' : '';
+  const foto = D.foto.slice(0, 3).map((f, i) => `<div class="${i === 0 ? 'grande' : ''}" style="background-image:url('${f}')"></div>`).join('');
+  const rec = D.recensione;
+  const barra = `<div class="barra-sistema"><span>9:41</span><span>●●● ▮</span></div>`;
+
+  document.getElementById('s1').innerHTML = `${barra}
+    <div class="contenuto">
+      <div class="testa">
+        <h1 class="nome">${esc(D.nome)}</h1>
+        <div class="riga-info"><span class="voto">${STELLA}${Number(D.voto).toFixed(1).replace('.', ',')}</span><span>${D.recensioni_n} recensioni su Google</span></div>
+        <p class="via">${esc(D.via)}</p>
+      </div>
+      <div class="foto ${classeFoto}">${foto}</div>
+      <div><p class="etichetta">Servizio</p><div class="chips">${D.servizi.slice(0, 3).map((s, i) => `<span class="chip ${i === 0 ? 'on' : ''}">${esc(s[0].toUpperCase() + s.slice(1))}</span>`).join('')}</div></div>
+      <div><p class="etichetta">Quando</p>
+        <div class="giorni">${giorni.map((g, i) => `<div class="giorno ${!g.aperto ? 'chiuso' : ''} ${i === scelto ? 'on' : ''}"><small>${g.breve}</small><span>${g.num}</span></div>`).join('')}</div>
+        <div class="orari">${slot.map((o) => `<span class="ora ${o === oraScelta ? 'on' : ''}">${o}</span>`).join('')}</div>
+      </div>
+      ${rec ? `<div class="recensione"><q>${esc(rec.testo)}</q><p class="chi">${esc(rec.nome)} · ${'★'.repeat(rec.voto)} su Google</p></div>` : ''}
+    </div>
+    <div class="azione"><div class="bottone">Prenota ${giorni[scelto]?.esteso ?? ''} alle ${oraScelta}</div></div>`;
+
+  document.getElementById('s2').innerHTML = `<div class="sfondo-sfocato" style="height:100%;display:flex;flex-direction:column">${document.getElementById('s1').innerHTML}</div>
+    <div class="conferma-fondo"></div>
+    <div class="foglio">
+      <div class="maniglia"></div>
+      <div class="spunta"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Richiesta inviata</h2>
+      <dl class="riepilogo">
+        <div><dt>Servizio</dt><dd>${esc(servizio[0].toUpperCase() + servizio.slice(1))}</dd></div>
+        <div><dt>Giorno</dt><dd>${giorni[scelto]?.esteso ?? ''} ${giorni[scelto]?.num ?? ''}, ore ${oraScelta}</dd></div>
+        <div><dt>Salone</dt><dd>${esc(D.nome)}</dd></div>
+      </dl>
+      <p class="nota">Il salone ti conferma l'appuntamento su WhatsApp. Se vuoi spostarlo, rispondi al messaggio.</p>
+      <div class="wa">${WA}Apri la chat con il salone</div>
+    </div>`;
+
+  document.getElementById('didascalia').innerHTML = `<b>Anteprima di prova per ${esc(D.nome)}</b> — preparata da ${esc(D.autore)}. Foto, orari e recensione sono quelli della vostra scheda Google pubblica.`;
+  await document.fonts.ready;
+  await Promise.all([...document.querySelectorAll('.foto div')].map(() => new Promise((r) => setTimeout(r, 50))));
+  window.__pronto = true;
+}
+window.disegna = disegna;
+</script>
+</body>
+</html>

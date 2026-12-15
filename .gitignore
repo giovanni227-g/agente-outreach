@@ -1,0 +1,4 @@
+node_modules/
+.env
+dati/
+.DS_Store

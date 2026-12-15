@@ -1,0 +1,25 @@
+{
+  "name": "agente-outreach",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "sera": "node src/sera.js",
+    "notte": "node src/notte.js",
+    "invio": "node src/invio.js",
+    "lettore": "node src/lettore.js",
+    "report": "node src/report.js",
+    "verifica": "node src/verifica.js",
+    "installa": "node src/installa.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "imapflow": "^1.0.0",
+    "mailparser": "^3.15.2",
+    "nodemailer": "^10.6.7",
+    "playwright": "^1.48.0",
+    "yaml": "^2.5.0"
+  }
+}
