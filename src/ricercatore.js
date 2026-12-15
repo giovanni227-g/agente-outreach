@@ -6,6 +6,9 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { config, cartella, percorso } from './lib/config.js';
 import { leggiLead, salvaLead, insiemeChiaviNote, chiavi, nuovoId } from './lib/registro.js';
 import { oggi, attendi } from './lib/tempo.js';
+import { instagramSicuro } from './lib/contatti.js';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { log } from './lib/log.js';
 
 const R = config.ricerca;
@@ -89,7 +92,7 @@ export function normalizza(d) {
     zona: ca.borough || ca.city || '',
     telefono: d.phone || '',
     email: (d.emails || []).find(emailValida) || '',
-    instagram: /instagram\.com/i.test(sito) ? sito : '',
+    instagram: instagramSicuro(sito),
     sito: social ? '' : sito,
     voto: Number(d.review_rating) || 0,
     recensioni_n: Number(d.review_count) || 0,
@@ -124,15 +127,47 @@ export function motivoScarto(s, note) {
 }
 
 // ---------- controllo sito ----------
+// Il sito arriva dalla scheda Google, che chiunque può modificare: niente indirizzi interni
+// (localhost, rete di casa, metadata dei cloud), solo http/https, e ogni redirect si ricontrolla.
+const privato = (ip) => {
+  if (isIP(ip) === 6) {
+    const v = ip.toLowerCase();
+    if (v.startsWith('::ffff:')) return privato(v.slice(7));
+    return v === '::1' || v === '::' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v);
+  }
+  const [a, b] = ip.split('.').map(Number);
+  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
+    || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
+};
+
+async function urlPubblico(url) {
+  const u = new URL(url);
+  if (!['http:', 'https:'].includes(u.protocol)) throw new Error('protocollo non ammesso');
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  const indirizzi = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+  if (!indirizzi.length || indirizzi.some((x) => privato(x.address))) throw new Error('indirizzo interno');
+  return u.href;
+}
+
+async function scaricaPagina(url, salti = 5) {
+  for (let i = 0; i <= salti; i++) {
+    const r = await fetch(await urlPubblico(url), { redirect: 'manual', signal: AbortSignal.timeout(12_000), headers: { 'User-Agent': 'Mozilla/5.0 (verifica sito)' } });
+    const dove = r.headers.get('location');
+    if (r.status >= 300 && r.status < 400 && dove) { url = new URL(dove, url).href; continue; }
+    return { r, finale: url };
+  }
+  throw new Error('troppi redirect');
+}
+
 export async function controllaSito(url) {
   if (!url) return { stato: 'assente' };
   try {
-    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(12_000), headers: { 'User-Agent': 'Mozilla/5.0 (verifica sito)' } });
+    const { r, finale } = await scaricaPagina(url);
     if (r.status >= 400) return { stato: 'rotto', dettaglio: `HTTP ${r.status}` };
     const html = (await r.text()).slice(0, 400_000);
     const segnali = [];
     if (!/<meta[^>]+name=["']viewport/i.test(html)) segnali.push('non adatto al telefono');
-    if (!r.url.startsWith('https')) segnali.push('senza https');
+    if (!finale.startsWith('https')) segnali.push('senza https');
     const anni = [...html.matchAll(/(?:©|&copy;|copyright)\s*(?:\d{4}\s*[-–]\s*)?(20\d\d)/gi)].map((m) => Number(m[1]));
     if (anni.length && Math.max(...anni) <= new Date().getFullYear() - 4) segnali.push(`copyright fermo al ${Math.max(...anni)}`);
     if (html.length < 1500) segnali.push('pagina quasi vuota');

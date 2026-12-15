@@ -12,3 +12,13 @@ export const ISTRUZIONI_CANALE = {
   whatsapp_fisso: 'Numero fisso: funziona solo se usano WhatsApp Business. Se non lo trova, prova Instagram.',
   instagram: 'Copia il testo, apri Instagram, mandalo in DM con l\'immagine.',
 };
+
+// Il link Instagram arriva dalla scheda Google, che chiunque può modificare: accetto solo (www.)instagram.com, sempre in https.
+export function instagramSicuro(url) {
+  try {
+    const u = new URL(String(url || '').trim());
+    if (!['http:', 'https:'].includes(u.protocol) || !['instagram.com', 'www.instagram.com'].includes(u.hostname)) return '';
+    u.protocol = 'https:';
+    return u.href;
+  } catch { return ''; }
+}

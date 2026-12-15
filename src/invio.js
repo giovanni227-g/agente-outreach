@@ -9,7 +9,7 @@ import { leggiLead, aggiornaLead, escluso } from './lib/registro.js';
 import { oggi, adesso, sommaGiorniLavorativi, attendi } from './lib/tempo.js';
 import { inviaEmail, inviati } from './lib/posta.js';
 import { invia, inviaFoto } from './lib/telegram.js';
-import { linkWa, numeroWa, ISTRUZIONI_CANALE } from './lib/contatti.js';
+import { linkWa, numeroWa, instagramSicuro, ISTRUZIONI_CANALE } from './lib/contatti.js';
 import { registraInvio, leggiInvii } from './lib/invii.js';
 import { fermo, elaboraTelegram } from './lib/comandi.js';
 import { nomeBreve, RIGA_OPTOUT } from './copywriter.js';
@@ -46,14 +46,15 @@ async function pacchetto(l, testo, immagine) {
   const nome = nomeBreve(l.nome);
   if (immagine) await inviaFoto(immagine, `${l.nome} · ${l.canale === 'instagram' ? 'Instagram' : 'WhatsApp'}`);
   await invia(testo);
-  const url = l.canale === 'instagram' ? l.instagram : linkWa(l.telefono, testo);
+  const ig = instagramSicuro(l.instagram);
+  const url = l.canale === 'instagram' && ig ? ig : linkWa(l.telefono, testo);
   const etichetta = l.canale === 'instagram' ? 'Apri Instagram' : 'Apri WhatsApp col testo';
   const nota = `${ISTRUZIONI_CANALE[l.canale] || ''}\nNon lo mandi? /noninviato ${nome} · Non vuole? /no ${nome}`;
   try {
     await invia(nota, { reply_markup: { inline_keyboard: [[{ text: etichetta, url }]] } });
   } catch {
     // Telegram rifiuta URL troppo lunghi: link corto senza testo (il testo è nel messaggio sopra)
-    const corto = l.canale === 'instagram' ? l.instagram : `https://wa.me/${numeroWa(l.telefono)}`;
+    const corto = l.canale === 'instagram' && ig ? ig : `https://wa.me/${numeroWa(l.telefono)}`;
     await invia(`${nota}\n👉 ${corto}`);
   }
 }
@@ -104,7 +105,7 @@ export async function invio() {
     if (p?.qc !== 'verde') continue;
     await pacchetto(l, p.messaggio.corpo, p.demo);
     aggiornaLead(l.id, { stato: 'inviato', inviato_il: data, followup_il: sommaGiorniLavorativi(data, I.followup_giorni_lavorativi) });
-    registraInvio({ id: l.id, nome: l.nome, canale: l.canale, a: l.canale === 'instagram' ? l.instagram : numeroWa(l.telefono), tipo: 'pacchetto', testo: p.messaggio.corpo });
+    registraInvio({ id: l.id, nome: l.nome, canale: l.canale, a: l.canale === 'instagram' ? instagramSicuro(l.instagram) : numeroWa(l.telefono), tipo: 'pacchetto', testo: p.messaggio.corpo });
     log(A, 'pacchetto_manuale', { msg: `${l.id} (${l.canale})` });
     quotaManuale--;
   }

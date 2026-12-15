@@ -65,3 +65,33 @@ test('lettore: no e fuori ufficio a codice, citazione tolta', () => {
   assert.equal(classificaCodice('Interessante, quanto costa?'), null);
   assert.equal(pulisciRisposta('Sì, chiamami\n\nIl giorno lun 8 dic Giovanni ha scritto:\n> testo'), 'Sì, chiamami');
 });
+
+test('sicurezza: link Instagram solo verso instagram.com', async () => {
+  const { instagramSicuro } = await import('../src/lib/contatti.js');
+  assert.equal(instagramSicuro('http://www.instagram.com/salone_prova/'), 'https://www.instagram.com/salone_prova/');
+  assert.equal(instagramSicuro('https://instagram.com.truffa.it/x'), '');
+  assert.equal(instagramSicuro('javascript:alert(1)//instagram.com'), '');
+  assert.equal(instagramSicuro('https://esempio.it/?r=instagram.com'), '');
+});
+
+test('sicurezza: il controllo del sito non apre indirizzi interni', async () => {
+  const { controllaSito } = await import('../src/ricercatore.js');
+  for (const url of ['http://127.0.0.1/', 'http://169.254.169.254/latest/meta-data/', 'http://192.168.1.1/', 'http://[::1]/', 'file:///etc/passwd']) {
+    assert.equal((await controllaSito(url)).stato, 'rotto', url);
+  }
+});
+
+test('sicurezza: il CSV non scrive formule', async () => {
+  const { mkdtempSync, readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { scriviCsv, leggiCsv } = await import('../src/lib/csv.js');
+  const f = join(mkdtempSync(join(tmpdir(), 'csv-')), 'x.csv');
+  scriviCsv(f, ['nome', 'tel'], [{ nome: '=HYPERLINK("http://x")', tel: '+39 333 000 1234' }, { nome: '@SOMMA(A1)', tel: '-1' }]);
+  const testo = readFileSync(f, 'utf8');
+  assert.ok(!/(^|,)[=@]/m.test(testo), testo);
+  const [a, b] = leggiCsv(f);
+  assert.equal(a.tel, '+39 333 000 1234');
+  assert.equal(b.tel, '-1');
+  assert.ok(a.nome.startsWith("'="));
+});

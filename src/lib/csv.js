@@ -18,9 +18,13 @@ function analizza(testo) {
   return righe;
 }
 
+// Un nome di salone che inizia con = o @ diventerebbe una formula aprendo il CSV in Excel o Sheets.
+// + e - seguiti da cifra o spazio restano come sono: sono numeri di telefono.
+const formula = /^(=|@|\t|\r|[+-](?![\d\s]))/;
 const cella = (v) => {
-  const s = v == null ? '' : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = v == null ? '' : String(v);
+  if (formula.test(s)) s = `'${s}`;
+  return /[",\n']/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 export function leggiCsv(file) {
