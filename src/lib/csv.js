@@ -19,11 +19,12 @@ function analizza(testo) {
 }
 
 // Un nome di salone che inizia con = o @ diventerebbe una formula aprendo il CSV in Excel o Sheets.
-// + e - seguiti da cifra o spazio restano come sono: sono numeri di telefono.
-const formula = /^(=|@|\t|\r|[+-](?![\d\s]))/;
+// Restano come sono solo i valori che sono per intero un numero di telefono (+39 333 000 1234, -1).
+const formula = /^[=+\-@\t\r]/;
+const telefono = /^[+-]?[\d\s().-]+$/;
 const cella = (v) => {
   let s = v == null ? '' : String(v);
-  if (formula.test(s)) s = `'${s}`;
+  if (formula.test(s) && !telefono.test(s)) s = `'${s}`;
   return /[",\n']/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

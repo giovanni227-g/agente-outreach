@@ -7,8 +7,10 @@ import { config, cartella, percorso } from './lib/config.js';
 import { leggiLead, salvaLead, insiemeChiaviNote, chiavi, nuovoId } from './lib/registro.js';
 import { oggi, attendi } from './lib/tempo.js';
 import { instagramSicuro } from './lib/contatti.js';
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { lookup as dnsLookup } from 'node:dns';
+import { isIP, BlockList } from 'node:net';
+import http from 'node:http';
+import https from 'node:https';
 import { log } from './lib/log.js';
 
 const R = config.ricerca;
@@ -129,31 +131,69 @@ export function motivoScarto(s, note) {
 // ---------- controllo sito ----------
 // Il sito arriva dalla scheda Google, che chiunque può modificare: niente indirizzi interni
 // (localhost, rete di casa, metadata dei cloud), solo http/https, e ogni redirect si ricontrolla.
-const privato = (ip) => {
-  if (isIP(ip) === 6) {
-    const v = ip.toLowerCase();
-    if (v.startsWith('::ffff:')) return privato(v.slice(7));
-    return v === '::1' || v === '::' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v);
-  }
-  const [a, b] = ip.split('.').map(Number);
-  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
-    || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
-};
+// Il controllo avviene nel `lookup` della connessione: ci si collega proprio all'indirizzo verificato
+// (niente DNS rebinding tra controllo e richiesta).
+const vietati = new BlockList();
+for (const [rete, bit] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
+  ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 3]]) vietati.addSubnet(rete, bit, 'ipv4');
+for (const [rete, bit] of [['::', 128], ['::1', 128], ['64:ff9b::', 96], ['64:ff9b:1::', 48],
+  ['100::', 64], ['2001::', 32], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) vietati.addSubnet(rete, bit, 'ipv6');
 
-async function urlPubblico(url) {
-  const u = new URL(url);
-  if (!['http:', 'https:'].includes(u.protocol)) throw new Error('protocollo non ammesso');
-  const host = u.hostname.replace(/^\[|\]$/g, '');
-  const indirizzi = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-  if (!indirizzi.length || indirizzi.some((x) => privato(x.address))) throw new Error('indirizzo interno');
-  return u.href;
+// IPv4 dentro IPv6 (::ffff:7f00:1 o ::ffff:127.0.0.1). Non va nella BlockList: lì ::ffff:0:0/96
+// coprirebbe anche tutti gli IPv4 normali. Queste forme si bloccano sempre.
+function comeIPv4(ip) {
+  const m = /^(?:0{0,4}:){0,5}:?ffff:(.+)$/i.exec(ip) || /^::(.+)$/.exec(ip);
+  if (!m) return null;
+  if (isIP(m[1]) === 4) return m[1];
+  const g = m[1].split(':');
+  if (g.length !== 2 || !g.every((x) => /^[0-9a-f]{1,4}$/i.test(x))) return null;
+  const n = g.map((x) => parseInt(x, 16));
+  return [n[0] >> 8, n[0] & 255, n[1] >> 8, n[1] & 255].join('.');
+}
+
+export function ipVietato(ip) {
+  const v = isIP(ip);
+  if (v === 4) return vietati.check(ip, 'ipv4');
+  if (v === 6) {
+    const quattro = comeIPv4(ip);
+    if (quattro) return true; // forme mappate o compatibili: un sito vero non le pubblica
+    return vietati.check(ip, 'ipv6');
+  }
+  return true; // non si riesce a leggere: si blocca
+}
+
+function lookupSicuro(host, opz, cb) {
+  dnsLookup(host, { all: true }, (err, indirizzi) => {
+    if (err) return cb(err);
+    if (!indirizzi.length || indirizzi.some((x) => ipVietato(x.address))) return cb(new Error('indirizzo interno'));
+    const { address, family } = indirizzi[0];
+    return opz?.all ? cb(null, [{ address, family }]) : cb(null, address, family);
+  });
+}
+
+function richiesta(url) {
+  return new Promise((ok, ko) => {
+    const u = new URL(url);
+    if (!['http:', 'https:'].includes(u.protocol)) return ko(new Error('protocollo non ammesso'));
+    const host = u.hostname.replace(/^\[|\]$/g, '');
+    if (isIP(host) && ipVietato(host)) return ko(new Error('indirizzo interno'));
+    const mod = u.protocol === 'https:' ? https : http;
+    const req = mod.get(u, { lookup: lookupSicuro, timeout: 12_000, headers: { 'User-Agent': 'Mozilla/5.0 (verifica sito)' } }, (r) => {
+      const pezzi = []; let tot = 0;
+      r.on('data', (c) => { if (tot < 400_000) { pezzi.push(c); tot += c.length; } });
+      r.on('end', () => ok({ status: r.statusCode, location: r.headers.location, testo: Buffer.concat(pezzi).toString('utf8') }));
+      r.on('error', ko);
+    });
+    req.on('timeout', () => req.destroy(Object.assign(new Error('timeout'), { name: 'TimeoutError' })));
+    req.on('error', ko);
+  });
 }
 
 async function scaricaPagina(url, salti = 5) {
   for (let i = 0; i <= salti; i++) {
-    const r = await fetch(await urlPubblico(url), { redirect: 'manual', signal: AbortSignal.timeout(12_000), headers: { 'User-Agent': 'Mozilla/5.0 (verifica sito)' } });
-    const dove = r.headers.get('location');
-    if (r.status >= 300 && r.status < 400 && dove) { url = new URL(dove, url).href; continue; }
+    const r = await richiesta(url);
+    if (r.status >= 300 && r.status < 400 && r.location) { url = new URL(r.location, url).href; continue; }
     return { r, finale: url };
   }
   throw new Error('troppi redirect');
@@ -164,7 +204,7 @@ export async function controllaSito(url) {
   try {
     const { r, finale } = await scaricaPagina(url);
     if (r.status >= 400) return { stato: 'rotto', dettaglio: `HTTP ${r.status}` };
-    const html = (await r.text()).slice(0, 400_000);
+    const html = r.testo.slice(0, 400_000);
     const segnali = [];
     if (!/<meta[^>]+name=["']viewport/i.test(html)) segnali.push('non adatto al telefono');
     if (!finale.startsWith('https')) segnali.push('senza https');

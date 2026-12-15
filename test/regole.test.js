@@ -74,9 +74,15 @@ test('sicurezza: link Instagram solo verso instagram.com', async () => {
   assert.equal(instagramSicuro('https://esempio.it/?r=instagram.com'), '');
 });
 
+test('sicurezza: classificazione indirizzi', async () => {
+  const { ipVietato } = await import('../src/ricercatore.js');
+  for (const ip of ['127.0.0.1', '10.1.2.3', '::ffff:7f00:1', '::ffff:127.0.0.1', 'fe80::1', '2002:7f00:1::', 'boh']) assert.equal(ipVietato(ip), true, ip);
+  for (const ip of ['93.184.216.34', '2606:4700::6810:84e5']) assert.equal(ipVietato(ip), false, ip);
+});
+
 test('sicurezza: il controllo del sito non apre indirizzi interni', async () => {
   const { controllaSito } = await import('../src/ricercatore.js');
-  for (const url of ['http://127.0.0.1/', 'http://169.254.169.254/latest/meta-data/', 'http://192.168.1.1/', 'http://[::1]/', 'file:///etc/passwd']) {
+  for (const url of ['http://127.0.0.1/', 'http://169.254.169.254/latest/meta-data/', 'http://192.168.1.1/', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://[::ffff:a9fe:a9fe]/', 'http://[64:ff9b::7f00:1]/', 'http://localhost/', 'file:///etc/passwd']) {
     assert.equal((await controllaSito(url)).stato, 'rotto', url);
   }
 });
@@ -94,4 +100,6 @@ test('sicurezza: il CSV non scrive formule', async () => {
   assert.equal(a.tel, '+39 333 000 1234');
   assert.equal(b.tel, '-1');
   assert.ok(a.nome.startsWith("'="));
+  scriviCsv(f, ['nome'], [{ nome: '+1+cmd|calc' }, { nome: '-2+3' }]);
+  assert.ok(leggiCsv(f).every((r) => r.nome.startsWith("'")), 'valori che iniziano con + o - ma non sono telefoni');
 });
