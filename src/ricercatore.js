@@ -179,14 +179,20 @@ function richiesta(url) {
     const host = u.hostname.replace(/^\[|\]$/g, '');
     if (isIP(host) && ipVietato(host)) return ko(new Error('indirizzo interno'));
     const mod = u.protocol === 'https:' ? https : http;
-    const req = mod.get(u, { lookup: lookupSicuro, timeout: 12_000, headers: { 'User-Agent': 'Mozilla/5.0 (verifica sito)' } }, (r) => {
+    // 12 secondi in tutto (non solo di silenzio) e massimo 400 KB: un sito lento o enorme non blocca la ricerca.
+    const scadenza = setTimeout(() => req.destroy(Object.assign(new Error('timeout'), { name: 'TimeoutError' })), 12_000);
+    const fine = (fn, v) => { clearTimeout(scadenza); fn(v); };
+    const req = mod.get(u, { lookup: lookupSicuro, headers: { 'User-Agent': 'Mozilla/5.0 (verifica sito)' } }, (r) => {
       const pezzi = []; let tot = 0;
-      r.on('data', (c) => { if (tot < 400_000) { pezzi.push(c); tot += c.length; } });
-      r.on('end', () => ok({ status: r.statusCode, location: r.headers.location, testo: Buffer.concat(pezzi).toString('utf8') }));
-      r.on('error', ko);
+      const risposta = () => ({ status: r.statusCode, location: r.headers.location, testo: Buffer.concat(pezzi).toString('utf8') });
+      r.on('data', (c) => {
+        pezzi.push(c); tot += c.length;
+        if (tot >= 400_000) { r.destroy(); fine(ok, risposta()); }
+      });
+      r.on('end', () => fine(ok, risposta()));
+      r.on('error', (e) => fine(ko, e));
     });
-    req.on('timeout', () => req.destroy(Object.assign(new Error('timeout'), { name: 'TimeoutError' })));
-    req.on('error', ko);
+    req.on('error', (e) => fine(ko, e));
   });
 }
 
